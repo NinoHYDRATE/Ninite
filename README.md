@@ -1,91 +1,91 @@
 # Ninite
 
-A Windows 11 desktop app for downloading media you can already view in your
-browser — videos, Shorts, reels, photos, carousels, GIFs, stories and audio —
-to an organized folder on your own PC.
+A Windows 11 desktop app for downloading videos, Shorts, reels, photos, carousels, GIFs, stories, and audio you can already view in your browser.
 
-Paste one or more links and Ninite detects the platform, probes what’s
-actually there, and lets you pick the exact resolution, audio-only, a
-thumbnail, or individual items from a gallery. No custom scrapers: all
-extraction goes through [yt-dlp](https://github.com/yt-dlp/yt-dlp) and
-[gallery-dl](https://codeberg.org/mikf/gallery-dl), running as managed
-subprocesses. No telemetry, no accounts, no DRM or paywall circumvention.
+Paste or drag in one or more links. Ninite detects the site, checks what media is available, and lets you choose the exact resolution, audio-only format, thumbnail, or specific items from a gallery. All downloads run locally through [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [gallery-dl](https://codeberg.org/mikf/gallery-dl)—no accounts, telemetry, or paywall/DRM bypasses.
 
 ![Ninite download view](docs/screenshots/download.png)
 
 ## Features
 
-- **Auto-probe on paste** — drop in links (or drag them onto the window) and
-  each one is probed automatically, with a small pulsing activity bar while
-  it works.
-- **Real choices, not guesses** — YouTube-style videos offer the actual
-  resolution list from the source, plus *Audio only (MP3/M4A)* and
-  *Thumbnail* options. Galleries and posts list every item (filename, kind,
-  dimensions, duration) with checkboxes — download only what you pick.
-- **GIF posts become real GIFs** — X/Twitter serves GIFs as MP4; Ninite
-  detects `animated_gif` posts and converts them to animated `.gif` files
-  with the bundled FFmpeg. Video posts stay high-quality MP4.
-- **Batch queue that survives restarts** — persisted in SQLite with
-  per-platform concurrency limits, transient-error retries with backoff,
-  and one-click retry. ✓ Done / ✗ Failed states at a glance.
-- **Tray-resident** — closing the window minimizes to the system tray
-  (zero CPU while idle); tray menu opens or quits for real.
-- **Three themes** — Dark, Light, and a hidden true-black AMOLED theme
-  (click *Dark* five times in Settings → Theme to reveal it).
-- **Verified engine management** — yt-dlp, gallery-dl, FFmpeg and Deno are
-  downloaded on first run from their official releases, SHA-256-verified
-  before anything runs, and can be updated/rolled back from Settings.
-- **Cookie-based login** — import a Netscape `cookies.txt` (stored DPAPI-
-  encrypted, decrypted only during a job) or read cookies from Firefox, per
-  platform. Never asks for a password.
-- **CLI included** — the same core as `ninite.exe` for scripting and testing.
+- **Auto-probe on paste:** Drop in links (or drag them onto the window) to automatically fetch available formats and gallery items.
+- **Granular selection:** Pick exact video resolutions, *Audio only (MP3/M4A)*, or *Thumbnail* for videos, or check specific files from multi-item posts and galleries.
+- **Real GIFs from X/Twitter:** Automatically converts X's `animated_gif` MP4s into actual `.gif` files using FFmpeg while keeping regular videos as MP4.
+- **Persistent queue:** Saves your download queue in SQLite across restarts with automatic retries, per-site concurrency limits, and one-click retry for failed jobs.
+- **System tray support:** Closing the window minimizes Ninite to the tray with near-zero idle CPU usage while active downloads finish.
+- **Themes:** Includes Light, Dark, and a hidden true-black AMOLED mode (click *Dark* five times in **Settings → Theme**).
+- **Managed engines:** Automatically downloads, SHA-256 verifies, updates, and rolls back `yt-dlp`, `gallery-dl`, `FFmpeg`, and `Deno` from Settings.
+- **Optional cookie auth:** Import a Netscape `cookies.txt` (encrypted at rest via Windows DPAPI) or pull cookies directly from Firefox for sites that require login.
+- **Full CLI:** Includes `ninite.exe` for scripting and terminal workflows.
 
 ![Ninite queue view](docs/screenshots/queue.png)
 
-## Supported platforms
+## Supported Sites
 
-Routing is by parsed hostname (exact/subdomain only, never substrings),
-with engine fallback where sensible:
+| Platform | Supported Media | Primary Engine | Fallback | Login Required |
+| --- | --- | --- | --- | --- |
+| **YouTube** | Videos, Shorts, playlists, audio | yt-dlp | — | Age/restricted only |
+| **Instagram** | Posts, carousels, reels, stories, highlights, profiles | gallery-dl | yt-dlp (reels) | Usually |
+| **Facebook** | Videos, reels, photos, albums | yt-dlp / gallery-dl | gallery-dl | Often |
+| **X / Twitter** | Images, videos, GIFs, profile media | gallery-dl | yt-dlp | Usually |
+| **TikTok** | Videos, photo posts | yt-dlp / gallery-dl | gallery-dl / yt-dlp | Sometimes |
+| **Reddit** | Images, galleries, `v.redd.it` videos | gallery-dl / yt-dlp | yt-dlp / gallery-dl | Sometimes |
+| **Pinterest** | Pins, boards | gallery-dl | yt-dlp | Sometimes |
+| **Tenor** | GIFs | gallery-dl | — | No |
+| **Bluesky, Tumblr, Imgur** | Images and media | gallery-dl | yt-dlp | Sometimes |
+| **Twitch, Vimeo, Dailymotion, SoundCloud, Bilibili** | Video and audio | yt-dlp | — | Sometimes |
+| **Other sites** | Anything supported by the underlying engines | yt-dlp | gallery-dl | Varies |
 
-| Platform | Content | Primary engine | Fallback | Login |
-|---|---|---|---|---|
-| YouTube | Videos, Shorts, playlists, audio | yt-dlp | — | Restricted only |
-| Instagram | Posts, carousels, reels, stories, highlights, profiles | gallery-dl | yt-dlp (reels) | Usually |
-| Facebook | Videos, reels | yt-dlp | gallery-dl | Often |
-| Facebook | Photos, albums | gallery-dl | — | Often |
-| X / Twitter | Images, videos, GIFs, profile media | gallery-dl | yt-dlp | Usually |
-| TikTok | Videos | yt-dlp | gallery-dl | Sometimes |
-| TikTok | Photo posts | gallery-dl | — | Sometimes |
-| Reddit | Images, galleries | gallery-dl | yt-dlp | Sometimes |
-| Reddit | `v.redd.it` video | yt-dlp | — | Sometimes |
-| Pinterest | Pins, boards | gallery-dl | yt-dlp | Sometimes |
-| Tenor | GIFs | gallery-dl | — | No |
-| Bluesky, Tumblr, Imgur | Images and media | gallery-dl | yt-dlp | Sometimes |
-| Twitch, Vimeo, Dailymotion, SoundCloud, Bilibili | Video/audio | yt-dlp | — | Sometimes |
-| Anything else | Whatever the engines support | yt-dlp | gallery-dl | Varies |
+*Note: Threads is marked unsupported due to unreliable upstream extraction.*
 
-Verified live during development: YouTube (merged audio+video, resolutions,
-audio-only, thumbnails), X (video and GIF posts), Tenor GIFs, Imgur galleries
-(incl. item picking). Threads has no reliable engine support and is shown as
-unsupported.
+## Getting Started
 
-## Quick start
+1. Build from source (see below) and launch the app.
+2. On first run, Ninite downloads and verifies its required engines into `%LOCALAPPDATA%\Ninite\bin` (~350 MB, mostly FFmpeg and Deno).
+3. Files save to `Downloads\MediaDownloader\<Platform>\<Creator>\` by default (changeable in **Settings**).
 
-Build from source (see below), run the app, and on first launch it downloads
-and checksum-verifies its engines into `%LOCALAPPDATA%\Ninite\bin`
-(~350 MB — mostly FFmpeg’s libraries and Deno, needed for YouTube’s JS
-challenges and audio merging). Downloads land in
-`Downloads\MediaDownloader\<Platform>\<Creator>\` by default; change the
-folder in Settings with the folder picker.
+### Logging into Sites (Cookies)
 
-> Only download content you have the right to save, and respect each
-> platform’s terms and creators’ copyrights.
+For platforms like Instagram, Facebook, or X that restrict media behind a login, open **Settings → Site logins**:
 
-## Build
+- **Cookies file (recommended):** Export a Netscape `cookies.txt` using a browser extension such as *Get cookies.txt LOCALLY* and import it. Ninite encrypts the file with Windows DPAPI and only decrypts it temporarily while a job runs.
+- **Firefox:** Reads cookies directly from your Firefox profile. (Chrome and Edge cookie extraction are omitted due to Windows app-bound encryption issues.)
 
-Prerequisites: Rust (stable), Node 20+, WebView2 (preinstalled on Windows
-11), and a C compiler for rusqlite’s bundled SQLite — the Visual Studio
-Build Tools (MSVC workload) are the recommended option on Windows.
+## CLI Usage
+
+`ninite.exe` exposes the same core engine from the command line:
+
+```powershell
+# Manage engines
+ninite engines install | versions | check | update | rollback yt-dlp
+
+# Inspect a URL
+ninite route https://www.youtube.com/watch?v=…
+ninite probe https://www.instagram.com/reel/…
+
+# Download media
+ninite download https://youtu.be/… --quality 1080
+ninite download https://youtu.be/… --audio mp3          # or m4a
+ninite download https://youtu.be/… --thumbnail
+ninite download https://imgur.com/gallery/… --items 1,3
+ninite download <url> --playlist
+ninite download <url> --cookies cookies.txt
+ninite download <url> --auth firefox
+
+# Queue & history
+ninite queue add <url>…
+ninite queue list
+ninite queue run
+ninite history --platform youtube --search zoo
+ninite retry <job-id>
+ninite cancel <job-id>
+```
+
+Useful flags: `--out <dir>`, `--quality <height>`, `--limit <n>` (gallery-dl item limit), `--extra-arg <arg>` (repeatable; your own engine flags, always passed as separate argv items — never via a shell), `--bin-dir <dir>`, `--db <path>`.
+
+## Building from Source
+
+Prerequisites: Rust (stable), Node 20+, WebView2 (preinstalled on Windows 11), and a C compiler for rusqlite's bundled SQLite — the Visual Studio Build Tools (MSVC workload) are the recommended option on Windows.
 
 ```powershell
 git clone https://github.com/NinoHYDRATE/ninite.git
@@ -103,65 +103,9 @@ cargo build --release -p media-downloader-app     # desktop app
 cargo build --release -p media-downloader-cli     # CLI (ninite.exe)
 ```
 
-The release app binary appears at `target\release\media-downloader-app.exe`;
-copy/rename it anywhere you like — it finds its data and engines under
-`%LOCALAPPDATA%\Ninite` regardless of where the exe lives. For development,
-`npm run dev` (Vite on `http://localhost:5173`) plus
-`cargo run -p media-downloader-app` runs the shell against the dev server.
+The release app binary appears at `target\release\media-downloader-app.exe`; copy/rename it anywhere you like — it finds its data and engines under `%LOCALAPPDATA%\Ninite` regardless of where the exe lives. For development, `npm run dev` (Vite on `http://localhost:5173`) plus `cargo run -p media-downloader-app` runs the shell against the dev server. Dependencies are pinned by `Cargo.lock` and `app/package-lock.json`.
 
-Dependencies are pinned by `Cargo.lock` and `app/package-lock.json`.
-
-## Usage
-
-1. Paste one or more links (drag-and-drop onto the window works too).
-2. Each link probes automatically: videos show a resolution/audio/thumbnail
-   selector; galleries and posts show an item checklist.
-3. Pick what you want, hit **Download**, and follow progress in the Queue.
-   Closing the window parks it in the tray; downloads already running
-   continue, the queue survives restarts.
-
-### CLI
-
-```powershell
-ninite engines install | versions | check | update | rollback yt-dlp
-ninite route    https://www.youtube.com/watch?v=…
-ninite probe    https://www.instagram.com/reel/…       # formats, kind, items as JSON
-ninite download https://youtu.be/… --quality 1080      # merged video+audio
-ninite download https://youtu.be/… --audio mp3         # or --audio m4a
-ninite download https://youtu.be/… --thumbnail         # just the thumbnail image
-ninite download https://imgur.com/gallery/… --items 1,3
-ninite download <url> --playlist
-ninite download <url> --cookies cookies.txt            # import + use cookies
-ninite download <url> --auth firefox                   # cookies from Firefox
-ninite queue add <url>… ; ninite queue list ; ninite queue run
-ninite history --platform youtube --search zoo
-ninite retry <job-id> ; ninite cancel <job-id>
-```
-
-Useful flags: `--out <dir>`, `--quality <height>`, `--limit <n>`
-(gallery-dl item limit), `--extra-arg <arg>` (repeatable; your own engine
-flags, always passed as separate argv items — never via a shell),
-`--bin-dir <dir>`, `--db <path>`.
-
-## Cookies / logging in
-
-Some sites only show media to logged-in accounts (usually Instagram, often
-Facebook/X). Per platform, in **Settings → Site logins**:
-
-1. **Cookies file (default)** — export a Netscape `cookies.txt` from your
-   browser with an extension such as “Get cookies.txt LOCALLY”, paste the
-   file path and choose *Import*. It is encrypted with Windows DPAPI at
-   rest, decrypted to a temp file only while a download runs, then deleted
-   (leftovers are cleaned at startup).
-2. **Firefox** — reads cookies directly from Firefox
-   (`--cookies-from-browser firefox`). Chrome/Edge cookie reading is
-   deliberately not used; their cookie encryption commonly breaks it.
-
-Ninite never asks for your password and never logs or sends cookies
-anywhere. Authenticated Instagram downloads run one at a time with a pause
-between them.
-
-## How it works
+## How It Works
 
 ```
 URL → validate (http/https) → route by hostname → probe
@@ -170,19 +114,10 @@ URL → validate (http/https) → route by hostname → probe
     → progress events → history (SQLite)
 ```
 
-- **Engines are managed, not bundled:** official-release downloads are
-  SHA-256-verified against the publishers’ checksum files (fail-closed),
-  kept outside the install folder, and updatable/rollback-able in Settings
-  without rebuilding the app.
-- **Routing** is a single data table with a test per platform row; the
-  fallback engine runs only after `Unsupported`/`NoMedia` — never after
-  login or rate-limit errors.
-- **Cancellation kills the whole process tree** (Windows Job Object,
-  including FFmpeg children), so closing or quitting never leaves orphans.
-- **Security:** http/https only, minimal Tauri capabilities with a strict
-  CSP (the webview cannot spawn processes — only Rust can), remote titles
-  and usernames are treated as hostile and path-sanitized, secrets are
-  redacted from logs.
+- **Engines are managed, not bundled:** official-release downloads are SHA-256-verified against the publishers' checksum files (fail-closed), kept outside the install folder, and updatable/rollback-able in Settings without rebuilding the app.
+- **Routing** is a single data table with a test per platform row; the fallback engine runs only after `Unsupported`/`NoMedia` — never after login or rate-limit errors.
+- **Cancellation kills the whole process tree** (Windows Job Object, including FFmpeg children), so closing or quitting never leaves orphans.
+- **Security:** http/https only, minimal Tauri capabilities with a strict CSP (the webview cannot spawn processes — only Rust can), remote titles and usernames are treated as hostile and path-sanitized, secrets are redacted from logs.
 
 ## Troubleshooting
 
@@ -193,12 +128,12 @@ URL → validate (http/https) → route by hostname → probe
 | “This content needs you to be logged in…” | Add cookies for that platform in Settings, then retry. |
 | “The site is asking us to slow down.” | Wait a few minutes and retry. |
 | “A network problem interrupted…” | Check your connection; transient failures retry up to 3× automatically. |
-| Window “disappeared” after closing | It’s in the system tray — click its icon to restore, right-click → Quit to exit fully. |
+| Window “disappeared” after closing | It's in the system tray — click its icon to restore, right-click → Quit to exit fully. |
 | Job stuck after closing the app mid-download | Reopen it: interrupted jobs return to the queue automatically. |
 | Garbled (non-ASCII) filenames | Filenames are forced UTF-8 and Windows-sanitized; check the file on disk rather than the log. |
 | Raw engine output | Every failure has a *Details* toggle in Queue/History (cookie values redacted). |
 
-## Project layout
+## Project Layout
 
 ```
 crates/core        routing, engine adapters, installer, queue, SQLite DB, cookies (DPAPI)
@@ -208,11 +143,8 @@ app/src            React UI: Download / Queue / History / Settings
 docs/screenshots   README screenshots
 ```
 
-Design decisions, spec deviations and verification notes are recorded in
-[DECISIONS.md](DECISIONS.md).
+Design decisions, spec deviations and verification notes are recorded in [DECISIONS.md](DECISIONS.md).
 
 ## License
 
-MIT — see [LICENSE](LICENSE). Please respect the copyrights of the content
-you download and each platform’s terms of service; this tool is for saving
-media you already have access to, for personal use.
+MIT — see [LICENSE](LICENSE). Please respect the copyrights of the content you download and each platform's terms of service; this tool is for saving media you already have access to, for personal use.
