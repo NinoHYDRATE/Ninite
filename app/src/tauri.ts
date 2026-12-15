@@ -100,6 +100,10 @@ export const api = {
   enqueueAndRun: (items: DownloadOptions[]) =>
     invoke<string[]>("enqueue_and_run", { items }),
   queueList: () => invoke<JobRecord[]>("queue_list"),
+  jobThumbnail: (jobId: string) =>
+    invoke<string | null>("job_thumbnail", { jobId }),
+  thumbnailCacheSize: () => invoke<number>("thumbnail_cache_size"),
+  clearThumbnailCache: () => invoke<void>("clear_thumbnail_cache"),
   cancelJob: (jobId: string) => invoke<void>("cancel_job", { jobId }),
   retryJob: (jobId: string) => invoke<void>("retry_job", { jobId }),
   redownload: (jobId: string) => invoke<string>("redownload", { jobId }),

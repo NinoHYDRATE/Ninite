@@ -1943,6 +1943,7 @@ dependencies = [
 name = "media-downloader-app"
 version = "0.1.0"
 dependencies = [
+ "base64 0.22.1",
  "media-downloader-core",
  "serde",
  "serde_json",

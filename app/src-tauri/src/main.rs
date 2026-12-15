@@ -288,7 +288,139 @@ fn enqueue_and_run(
 
 #[tauri::command]
 fn queue_list(state: tauri::State<'_, AppState>) -> CmdResult<Vec<JobRecord>> {
-    state.db.list_jobs().map_err(CmdError::from)
+    // The Queue tab is only what's being worked on; finished jobs live
+    // in History (which uses the `history` command below).
+    Ok(state
+        .db
+        .list_jobs()
+        .map_err(CmdError::from)?
+        .into_iter()
+        .filter(|j| !j.state.is_terminal())
+        .collect())
+}
+
+// ----- Thumbnail cache -----------------------------------------------------
+// Low-resolution posters (160px wide JPEGs) generated once per job with
+// FFmpeg into %LOCALAPPDATA%\Ninite\thumbs\<job_id>.jpg, so Queue and
+// History rows can show a thumbnail without loading full-size media.
+
+fn thumbs_dir() -> PathBuf {
+    data_dir().join("thumbs")
+}
+
+fn thumb_cache_bytes() -> u64 {
+    let dir = thumbs_dir();
+    let mut total = 0u64;
+    if let Ok(entries) = std::fs::read_dir(&dir) {
+        for e in entries.flatten() {
+            if let Ok(m) = e.metadata() {
+                if m.is_file() {
+                    total += m.len();
+                }
+            }
+        }
+    }
+    total
+}
+
+async fn ensure_thumbnail(state: &AppState, job_id: &str) -> Option<PathBuf> {
+    let dir = thumbs_dir();
+    let cached = dir.join(format!("{job_id}.jpg"));
+    if cached.exists() {
+        return Some(cached);
+    }
+    let job = state.db.get_job(job_id).ok().flatten()?;
+    let src = job.files.first()?.path.clone();
+    let src_path = PathBuf::from(&src);
+    if !src_path.exists() {
+        return None;
+    }
+    let ffmpeg = state
+        .bin_dir
+        .join(if cfg!(windows) { "ffmpeg.exe" } else { "ffmpeg" });
+    if !ffmpeg.exists() {
+        return None;
+    }
+    std::fs::create_dir_all(&dir).ok()?;
+    let tmp = dir.join(format!("{job_id}.tmp.jpg"));
+    let ext = src_path
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_lowercase();
+    let is_video = matches!(ext.as_str(), "mp4" | "mkv" | "webm" | "mov");
+    let attempts: Vec<Vec<String>> = if is_video {
+        vec![
+            vec![
+                "-y".into(), "-ss".into(), "1".into(),
+                "-i".into(), src.clone(),
+                "-frames:v".into(), "1".into(),
+                "-vf".into(), "scale=160:-1".into(),
+                "-q:v".into(), "5".into(),
+                tmp.to_string_lossy().into_owned(),
+            ],
+            vec![
+                "-y".into(),
+                "-i".into(), src.clone(),
+                "-frames:v".into(), "1".into(),
+                "-vf".into(), "scale=160:-1".into(),
+                "-q:v".into(), "5".into(),
+                tmp.to_string_lossy().into_owned(),
+            ],
+        ]
+    } else {
+        vec![vec![
+            "-y".into(),
+            "-i".into(), src.clone(),
+            "-frames:v".into(), "1".into(),
+            "-vf".into(), "scale=160:-1".into(),
+            "-q:v".into(), "5".into(),
+            tmp.to_string_lossy().into_owned(),
+        ]]
+    };
+    for args in attempts {
+        if let Ok(out) =
+            media_downloader_core::proc::capture(&ffmpeg, &args).await
+        {
+            if out.exit_code == Some(0) && tmp.exists() {
+                std::fs::rename(&tmp, &cached).ok()?;
+                return Some(cached);
+            }
+        }
+        let _ = std::fs::remove_file(&tmp);
+    }
+    None
+}
+
+#[tauri::command]
+async fn job_thumbnail(
+    state: tauri::State<'_, AppState>,
+    job_id: String,
+) -> CmdResult<Option<String>> {
+    use base64::{engine::general_purpose::STANDARD, Engine as _};
+    let Some(path) = ensure_thumbnail(&state, &job_id).await else {
+        return Ok(None);
+    };
+    let bytes = std::fs::read(&path).map_err(|e| CmdError::from(DlError::from(e)))?;
+    Ok(Some(format!(
+        "data:image/jpeg;base64,{}",
+        STANDARD.encode(bytes)
+    )))
+}
+
+#[tauri::command]
+fn thumbnail_cache_size() -> CmdResult<u64> {
+    Ok(thumb_cache_bytes())
+}
+
+#[tauri::command]
+fn clear_thumbnail_cache() -> CmdResult<()> {
+    let dir = thumbs_dir();
+    if dir.exists() {
+        std::fs::remove_dir_all(&dir).map_err(|e| CmdError::from(DlError::from(e)))?;
+    }
+    std::fs::create_dir_all(&dir).map_err(|e| CmdError::from(DlError::from(e)))?;
+    Ok(())
 }
 
 #[tauri::command]
@@ -588,6 +720,9 @@ fn main() {
             probe_url,
             enqueue_and_run,
             queue_list,
+            job_thumbnail,
+            thumbnail_cache_size,
+            clear_thumbnail_cache,
             cancel_job,
             retry_job,
             redownload,

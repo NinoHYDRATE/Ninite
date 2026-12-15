@@ -5,6 +5,18 @@ The app was renamed **Ninite** at the user's request on 12 Dec 2026.
 
 ## UI changes (user request, 13 Dec 2026)
 
+- **Queue is active-only; History keeps everything.** The Queue tab
+  filters out terminal jobs (done/failed/cancelled live in History).
+  Queue and History rows gained a low-res thumbnail column: 160px
+  JPEG posters generated once per job with FFmpeg and cached in
+  `%LOCALAPPDATA%\Ninite\thumbs\` (data-URI from the backend, generated
+  lazily when a row scrolls into view; **Clear thumbnail cache** in
+  Settings shows size and wipes it). Job titles are persisted
+  (`jobs.title`, learned at probe time) and shown instead of the raw
+  URL, with a chain-icon button copying the original link
+  (`tauri-plugin-clipboard-manager`, write-text permission only);
+  older jobs without a stored title fall back to the URL until re-run.
+
 - **Close minimizes to the system tray** (Tauri `tray-icon` feature):
   the window Close button hides instead of quitting; tray left-click
   toggles visibility, tray menu has Open Ninite / Quit Ninite (Quit sets

@@ -132,6 +132,58 @@ interface Progress {
   lastLog: string | null;
 }
 
+/** Low-res poster for a job, generated+cached by the backend on first
+ *  sight (lazy: only once the row scrolls near the viewport). */
+function JobThumb({ jobId }: { jobId: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  const [src, setSrc] = useState<string | null>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const io = new IntersectionObserver(
+      (es) => {
+        if (es[0].isIntersecting) {
+          setVisible(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin: "200px" },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!visible) return;
+    let live = true;
+    api
+      .jobThumbnail(jobId)
+      .then((u) => {
+        if (live && u) setSrc(u);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [visible, jobId]);
+
+  return (
+    <div ref={ref} className="job-thumb" aria-hidden="true">
+      {src ? (
+        <img src={src} alt="" />
+      ) : (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <circle cx="8.5" cy="10" r="1.5" />
+          <path d="m21 15-4.5-4.5L6 21" />
+        </svg>
+      )}
+    </div>
+  );
+}
+
 export default function App() {
   const [tab, setTab] = useState<Tab>("download");
   const [paste, setPaste] = useState("");
@@ -163,6 +215,7 @@ export default function App() {
   const seenClip = useRef<Set<string>>(new Set());
   const [rollbackKind, setRollbackKind] = useState("yt-dlp");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [thumbCacheBytes, setThumbCacheBytes] = useState(0);
 
   async function copyJobLink(job: JobRecord) {
     try {
@@ -212,6 +265,11 @@ export default function App() {
   }, []);
 
   const refreshSettings = useCallback(async () => {
+    try {
+      setThumbCacheBytes(await api.thumbnailCacheSize());
+    } catch {
+      /* ignore in preview */
+    }
     try {
       const s = await api.getSettings();
       setSettings(s);
@@ -741,6 +799,7 @@ export default function App() {
           ) : (
             <table>
               <colgroup>
+                <col style={{ width: 76 }} />
                 <col />
                 <col style={{ width: 92 }} />
                 <col style={{ width: 300 }} />
@@ -748,6 +807,7 @@ export default function App() {
               </colgroup>
               <thead>
                 <tr>
+                  <th></th>
                   <th>Name</th>
                   <th>Platform</th>
                   <th>Progress</th>
@@ -759,6 +819,9 @@ export default function App() {
                   const p = progress[j.id];
                   return (
                     <tr key={j.id}>
+                      <td>
+                        <JobThumb jobId={j.id} />
+                      </td>
                       <td className="cell-wrap">
                         <div className="name-cell">
                           <div className="row-title grow" title={j.title ?? j.url}>
@@ -906,6 +969,7 @@ export default function App() {
           ) : (
             <table>
               <colgroup>
+                <col style={{ width: 76 }} />
                 <col />
                 <col style={{ width: 92 }} />
                 <col style={{ width: 110 }} />
@@ -914,7 +978,8 @@ export default function App() {
               </colgroup>
               <thead>
                 <tr>
-                  <th>Link</th>
+                  <th></th>
+                  <th>Name</th>
                   <th>Platform</th>
                   <th>Result</th>
                   <th>Files</th>
@@ -924,7 +989,34 @@ export default function App() {
               <tbody>
                 {history.map((j) => (
                   <tr key={j.id}>
-                    <td className="cell-wrap">{j.url}</td>
+                    <td>
+                      <JobThumb jobId={j.id} />
+                    </td>
+                    <td className="cell-wrap">
+                      <div className="name-cell">
+                        <div className="row-title grow" title={j.title ?? j.url}>
+                          {j.title ?? j.url}
+                        </div>
+                        <button
+                          type="button"
+                          className="copy-link"
+                          aria-label={`Copy link for ${j.title ?? j.url}`}
+                          title="Copy link"
+                          onClick={() => void copyJobLink(j)}
+                        >
+                          {copiedId === j.id ? (
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M4 12.5 9.5 18 20 6.5" />
+                            </svg>
+                          ) : (
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />
+                              <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
+                            </svg>
+                          )}
+                        </button>
+                      </div>
+                    </td>
                     <td className="nowrap">{j.platform}</td>
                     <td className="nowrap">
                       {j.state === "done" ? (
@@ -1040,6 +1132,30 @@ export default function App() {
                 )}
               </span>
             </label>
+            <div className="field">
+              <span>Thumbnail cache</span>
+              <div className="row">
+                <span className="muted">
+                  {thumbCacheBytes === 0
+                    ? "Empty"
+                    : thumbCacheBytes < 1024 * 1024
+                      ? `${Math.round(thumbCacheBytes / 1024)} KB`
+                      : `${(thumbCacheBytes / 1048576).toFixed(1)} MB`}
+                </span>
+                <button
+                  type="button"
+                  disabled={thumbCacheBytes === 0 || busy !== null}
+                  onClick={() =>
+                    void act("Clearing thumbnail cache…", async () => {
+                      await api.clearThumbnailCache();
+                      setThumbCacheBytes(0);
+                    })
+                  }
+                >
+                  Clear thumbnail cache
+                </button>
+              </div>
+            </div>
             <label className="field">
               <span>Output folder (leave empty for Downloads\MediaDownloader)</span>
               <span className="row">
