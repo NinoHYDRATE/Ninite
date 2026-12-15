@@ -543,8 +543,7 @@ export default function App() {
             }}
           >
             <label htmlFor="paste-box">
-              <strong>Paste one or more links</strong>{" "}
-              <span className="muted">(you can also drag links onto this box)</span>
+              <strong>Paste one or more links</strong>
             </label>
             <textarea
               id="paste-box"
@@ -552,12 +551,6 @@ export default function App() {
               placeholder={"https://www.youtube.com/watch?v=…\nhttps://www.instagram.com/reel/…"}
               onChange={(e) => setPaste(e.target.value)}
             />
-            <div className="row" style={{ marginTop: 8 }}>
-              <span className="muted">
-                Video links show their resolution (or audio-only) options
-                automatically; photos and GIFs just download.
-              </span>
-            </div>
           </div>
 
           {rows.map((r) => (
