@@ -4,6 +4,7 @@
  * a softly glowing background, subtle 200ms motion, single-accent focus.
  */
 :root {
+  color-scheme: dark;
   --bg: #0b0d12;
   --glow-1: rgba(244, 63, 94, 0.13);
   --glow-2: rgba(37, 99, 235, 0.12);
@@ -21,6 +22,7 @@
   --danger-bg: rgba(248, 113, 113, 0.12);
   --ok: #34d399;
   --warn: #facc15;
+  --header-bg: #171a20;
   --radius: 10px;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.35);
@@ -45,6 +47,7 @@
 }
 
 [data-theme="light"] {
+  color-scheme: light;
   --bg: #fdf8f9;
   --glow-1: rgba(244, 63, 94, 0.1);
   --glow-2: rgba(37, 99, 235, 0.08);
@@ -57,6 +60,7 @@
   --accent-2: #2563eb;
   --border: #f0dbe0;
   --warn: #a16207;
+  --header-bg: #fef3f5;
   --danger-bg: rgba(220, 38, 38, 0.08);
   --shadow-sm: 0 1px 3px rgba(136, 19, 55, 0.08);
   --shadow-md: 0 14px 34px rgba(136, 19, 55, 0.13);
@@ -133,6 +137,82 @@ textarea:focus, input:focus, select:focus {
 }
 input::placeholder, textarea::placeholder { color: var(--muted); }
 
+/* Custom dropdowns (native select popups can't match the design
+   language): button with centered chevron + floating surface panel. */
+.dropdown { position: relative; display: inline-block; flex: none; }
+.dropdown-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--inset);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 11px;
+  color: var(--text);
+  font-weight: 500;
+  max-width: 100%;
+}
+.dropdown-btn:hover:not(:disabled) { background: var(--inset); border-color: var(--surface-strong); color: var(--text); }
+.dropdown-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dropdown-chevron { flex: none; color: var(--muted); transition: transform 180ms ease; }
+.dropdown-chevron.open { transform: rotate(180deg); }
+.dropdown-menu {
+  /* Rendered in a portal at body level (position:fixed inline) so no
+     card/panel stacking context can paint over it. */
+  width: max-content;
+  max-width: 300px;
+  max-height: 300px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 6px;
+  background: var(--header-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: var(--shadow-md);
+  z-index: 50;
+}
+.dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text);
+  font-weight: 400;
+  white-space: nowrap;
+}
+.dropdown-item:hover:not(:disabled) { background: var(--surface-strong); color: var(--text); }
+.dropdown-item.selected { background: var(--danger-bg); color: var(--accent); font-weight: 600; }
+
+/* Table action buttons live in a small stacked column under their
+   header, each in its own subtle pill so they read as a group. */
+.actions-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.action-btn {
+  background: var(--surface-strong);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 5px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.action-btn:hover:not(:disabled) {
+  background: var(--surface-strong);
+  border-color: var(--accent-2);
+  color: var(--text);
+}
+button.action-btn.danger { color: var(--danger); }
+
 textarea { width: 100%; min-height: 84px; resize: vertical; }
 
 /* Paste zone: compact for one link, expands with content (JS-driven
@@ -169,7 +249,55 @@ textarea { width: 100%; min-height: 84px; resize: vertical; }
   border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
-.app { max-width: 920px; margin: 0 auto; padding: 28px 24px 64px; }
+/* Custom title bar (native decorations off): brand left, status
+   center-right, window controls at the far right. The bar itself is
+   the drag region; its text/logo don't capture the mouse. */
+.titlebar {
+  height: 58px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  /* Inset matches the centered 920px content column (.app) so the
+     wordmark lines up with the tabs/panels below at any width. */
+  padding: 0 6px 0 max(24px, calc((100vw - 920px) / 2 + 24px));
+  user-select: none;
+  -webkit-user-select: none;
+}
+.titlebar-title {
+  /* Shifted so the word's center lands on the user's marked spot:
+     -54% of its own width, +50% of its own height from the centered
+     flow position (measured from the annotated reference). */
+  transform: translate(-54%, 29%);
+  font-size: 34px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.titlebar-status {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+.win-controls { display: flex; gap: 2px; margin-left: 10px; flex: none; }
+.win-btn {
+  width: 44px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  padding: 0;
+  color: var(--muted);
+}
+.win-btn:hover:not(:disabled) { background: var(--surface-strong); color: var(--text); }
+.win-btn.close:hover:not(:disabled) { background: #e81123; color: #fff; }
+
+.app { max-width: 920px; margin: 0 auto; padding: 20px 24px 64px; }
 
 header {
   display: flex;
@@ -429,20 +557,23 @@ th {
   color: var(--muted);
 }
 
-/* Gradient progress bar (webkit). */
+/* Sunset-gradient progress bar (webkit), counter underneath it. */
 progress {
-  width: 150px;
+  width: 100%;
+  max-width: 250px;
   height: 8px;
   border: none;
   border-radius: 999px;
   overflow: hidden;
   background: var(--inset);
-  accent-color: var(--accent-2);
+  accent-color: var(--accent);
   vertical-align: middle;
 }
 progress::-webkit-progress-bar { background: var(--inset); border-radius: 999px; }
-progress::-webkit-progress-value { background: var(--grad-progress); border-radius: 999px; }
-progress::-moz-progress-bar { background: var(--grad-progress); border-radius: 999px; }
+progress::-webkit-progress-value { background: linear-gradient(90deg, #facc15, #fb923c 35%, #f43f5e 70%, #a855f7); border-radius: 999px; }
+progress::-moz-progress-bar { background: linear-gradient(90deg, #facc15, #fb923c 35%, #f43f5e 70%, #a855f7); border-radius: 999px; }
+.progress-cell { display: flex; flex-direction: column; gap: 5px; max-width: 260px; }
+.progress-meta { font-size: 12px; color: var(--muted); line-height: 1.35; }
 
 h2 { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
 
@@ -506,6 +637,32 @@ pre.log {
   font-size: 12px;
 }
 
+/* History scrolls inside its own panel (header/search stay fixed,
+   table header sticks) instead of scrolling the whole app. */
+.history-panel {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 212px);
+  overflow: hidden;
+}
+.history-scroll {
+  overflow-y: auto;
+  min-height: 0;
+  margin: 0 -20px;
+  padding: 0 20px;
+}
+.history-scroll::-webkit-scrollbar { width: 8px; }
+.history-scroll::-webkit-scrollbar-track { background: transparent; }
+.history-scroll::-webkit-scrollbar-thumb { background: var(--surface-strong); border-radius: 999px; border: none; }
+/* separate borders: border-collapse breaks sticky thead in Chromium */
+.history-scroll table { border-collapse: separate; border-spacing: 0; }
+.history-scroll thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--header-bg);
+}
+
 .empty-state {
   text-align: center;
   padding: 36px 16px;
@@ -519,18 +676,41 @@ pre.log {
 ::-webkit-scrollbar-thumb { background: var(--surface-strong); border-radius: 999px; border: 2px solid var(--bg); }
 ::-webkit-scrollbar-track { background: transparent; }
 
-/* While a link is being auto-probed, its whole card border pulses. */
-@keyframes row-pulse {
-  0%, 100% { border-color: var(--border); }
-  50% { border-color: var(--accent); }
+/* While a link is being auto-probed, an accent highlight travels
+   left-to-right around the card border (gradient masked to the
+   1px border ring via mask-composite). */
+.link-row.probing { position: relative; }
+.link-row.probing::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    transparent 42%,
+    var(--accent) 50%,
+    transparent 58%,
+    transparent 100%
+  );
+  background-size: 220% 100%;
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask-composite: exclude;
+  animation: border-sweep 3s linear infinite;
+  pointer-events: none;
 }
-.link-row.probing {
-  animation: row-pulse 1.4s ease-in-out infinite;
+@keyframes border-sweep {
+  from { background-position: 210% 0; }
+  to { background-position: -110% 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   button, .link-row, tbody tr, input, select, textarea { transition: none; }
   .link-row:hover { transform: none; }
   button:active:not(:disabled) { transform: none; }
-  .link-row.probing { animation: none; border-color: var(--accent); }
+  .link-row.probing { border-color: var(--accent); }
+  .link-row.probing::after { display: none; }
 }

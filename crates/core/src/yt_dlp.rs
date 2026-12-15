@@ -15,7 +15,7 @@ use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 
 pub const PROGRESS_TEMPLATE: &str = "download:PROG|%(progress.downloaded_bytes)s|%(progress.total_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s";
-pub const DEFAULT_TEMPLATE: &str = "%(uploader|unknown)s/%(title).150B [%(id)s].%(ext)s";
+pub const DEFAULT_TEMPLATE: &str = "%(uploader|unknown)s/%(title).150B.%(ext)s";
 pub const DEFAULT_MAX_HEIGHT: u32 = 2160;
 
 #[derive(Debug, Clone)]
@@ -93,6 +93,10 @@ pub fn download_args(req: &Request, bin_dir: &Path, deno: Option<&Path>) -> Vec<
         "--progress".into(),
         "--progress-template".into(),
         PROGRESS_TEMPLATE.into(),
+        // Throttle progress lines so the UI counter doesn't jitter
+        // on every chunk boundary.
+        "--progress-delta".into(),
+        "0.5".into(),
         "--print".into(),
         "after_move:FILE|%(filepath)s".into(),
         "-P".into(),
@@ -250,25 +254,19 @@ pub fn media_info_from_json(text: &str, fallback_url: &str) -> Result<MediaInfo,
 }
 
 /// Output path for a downloaded thumbnail:
-/// `<output>/<Uploader>/<Title> [<id>].<ext>` with every segment
+/// `<output>/<Uploader>/<Title>.<ext>` with every segment
 /// sanitized (titles are hostile input, spec §10).
 pub fn thumbnail_path(
     output_dir: &Path,
     uploader: Option<&str>,
     title: Option<&str>,
-    id: Option<&str>,
     ext: &str,
 ) -> PathBuf {
     let ext = match ext.to_lowercase().as_str() {
         "jpg" | "jpeg" | "png" | "webp" => ext.to_lowercase(),
         _ => "jpg".to_string(),
     };
-    let stem = match id {
-        Some(id) if !id.trim().is_empty() => {
-            format!("{} [{}]", sanitize_segment(title.unwrap_or("thumbnail")), sanitize_segment(id))
-        }
-        _ => sanitize_segment(title.unwrap_or("thumbnail")),
-    };
+    let stem = sanitize_segment(title.unwrap_or("thumbnail"));
     output_dir
         .join(sanitize_segment(uploader.unwrap_or("unknown")))
         .join(format!("{stem}.{ext}"))
@@ -287,7 +285,6 @@ struct ThumbInfo {
     url: String,
     title: Option<String>,
     uploader: Option<String>,
-    id: Option<String>,
 }
 
 impl YtDlp {
@@ -311,7 +308,6 @@ impl YtDlp {
             url,
             title: get(&["title"]),
             uploader: get(&["uploader", "creator", "channel", "uploader_id"]),
-            id: get(&["id"]),
         })
     }
 
@@ -333,7 +329,6 @@ impl YtDlp {
                     url: url.clone(),
                     title: None,
                     uploader: None,
-                    id: None,
                 },
                 None => return Err(e),
             },
@@ -380,7 +375,6 @@ impl YtDlp {
                     &req.output_dir,
                     info.uploader.as_deref(),
                     info.title.as_deref(),
-                    info.id.as_deref(),
                     &thumbnail_ext(url),
                 ),
             )?;
@@ -637,12 +631,11 @@ mod tests {
             Path::new(r"C:\out\YouTube"),
             Some("../../evil"),
             Some("a/b: c?*d"),
-            Some("jNQXAC9IVRw"),
             "JPG",
         );
         assert!(ensure_inside(Path::new(r"C:\out\YouTube"), &p).is_ok());
         let name = p.file_name().unwrap().to_string_lossy().to_string();
-        assert!(name.ends_with("[jNQXAC9IVRw].jpg"), "got {name}");
+        assert_eq!(name, "a_b_ c__d.jpg", "got {name}");
         assert!(!name.contains('/') && !name.contains('\\') && !name.contains(':'));
         assert_eq!(thumbnail_ext("https://i.ytimg.com/vi/x/maxresdefault.jpg?sqp=abc"), "jpg");
         assert_eq!(thumbnail_ext("https://i.ytimg.com/vi/x/hqdefault"), "jpg");

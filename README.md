@@ -18,7 +18,7 @@ Paste or drag in one or more links. Ninite detects the site, checks what media i
 - **Optional cookie auth:** Import a Netscape `cookies.txt` (encrypted at rest via Windows DPAPI) or pull cookies directly from Firefox for sites that require login.
 - **Full CLI:** Includes `ninite.exe` for scripting and terminal workflows.
 
-![Ninite queue view](docs/screenshots/queue.png)
+![Ninite history view](docs/screenshots/history.png)
 
 ## Supported Sites
 

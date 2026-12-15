@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { writeText as clipboardWriteText } from "@tauri-apps/plugin-clipboard-manager";
-import logoUrl from "./assets/logo.png";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import {
   api,
   errText,
@@ -80,6 +81,33 @@ const PLATFORM_CHOICES = [
   "dailymotion", "soundcloud", "bilibili", "other",
 ] as const;
 
+/** Brand-ish pill colors per platform code (YouTube red, Facebook blue,
+ *  X light blue, …). Applied as inline color/border/background alpha. */
+const PLATFORM_COLORS: Record<string, string> = {
+  youtube: "#ef4444",
+  facebook: "#3b82f6",
+  twitter: "#7dd3fc",
+  instagram: "#d946ef",
+  tiktok: "#06b6d4",
+  reddit: "#f97316",
+  pinterest: "#fb7185",
+  tenor: "#14b8a6",
+  bluesky: "#0285ff",
+  tumblr: "#94a3b8",
+  imgur: "#22c55e",
+  twitch: "#a855f7",
+  vimeo: "#0ea5e9",
+  dailymotion: "#3b82f6",
+  soundcloud: "#fb923c",
+  bilibili: "#f472b6",
+  threads: "#d4d4d8",
+};
+
+function platformChipStyle(code: string): React.CSSProperties {
+  const c = PLATFORM_COLORS[code] ?? "#fb7185";
+  return { color: c, borderColor: `${c}66`, background: `${c}1f` };
+}
+
 function platformLabel(url: string): string {
   try {
     const h = new URL(url).hostname.toLowerCase();
@@ -126,10 +154,148 @@ function parseLinks(text: string): string[] {
 
 interface Progress {
   pct: number | null;
+  downloaded: number | null;
+  total: number | null;
   speed: number | null;
   eta: number | null;
   filesDone: number | null;
   lastLog: string | null;
+}
+
+function fmtBytes(n: number): string {
+  if (n < 1024) return `${Math.round(n)} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+  if (n < 1024 * 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+}
+
+function etaText(eta: number): string {
+  if (eta < 60) return eta === 1 ? "1 second left" : `${eta} seconds left`;
+  const mins = Math.round(eta / 60);
+  return mins === 1 ? "1 minute left" : `${mins} minutes left`;
+}
+
+/** App-styled dropdown (native <select> popups can't be themed beyond
+ *  colors, so every picker uses this: aligned chevron, surface panel,
+ *  rounded items, accent-tinted selection). */
+function Dropdown({
+  value,
+  onChange,
+  options,
+  ariaLabel,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  options: { value: string; label: string }[];
+  ariaLabel: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [anchor, setAnchor] = useState<DOMRect | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      const t = e.target as Node;
+      if (
+        ref.current &&
+        !ref.current.contains(t) &&
+        !(menuRef.current && menuRef.current.contains(t))
+      ) {
+        setOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    const onScroll = () => setOpen(false);
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    window.addEventListener("scroll", onScroll, true);
+    window.addEventListener("resize", onScroll);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("scroll", onScroll, true);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [open]);
+
+  const selected = options.find((o) => o.value === value);
+  return (
+    <div ref={ref} className="dropdown">
+      <button
+        type="button"
+        className="dropdown-btn"
+        aria-label={ariaLabel}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={(e) => {
+          if (!open) {
+            setAnchor(e.currentTarget.getBoundingClientRect());
+          }
+          setOpen((v) => !v);
+        }}
+      >
+        <span className="dropdown-label">{selected?.label ?? value}</span>
+        <svg
+          className={`dropdown-chevron${open ? " open" : ""}`}
+          width="14"
+          height="14"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2.4"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="m6 9 6 6 6-6" />
+        </svg>
+      </button>
+      {open &&
+        anchor &&
+        createPortal(
+        <div
+          ref={menuRef}
+          className="dropdown-menu"
+          role="listbox"
+          aria-label={ariaLabel}
+          style={{
+            position: "fixed",
+            left: anchor.left,
+            ...(anchor.bottom + 340 > window.innerHeight
+              ? { bottom: window.innerHeight - anchor.top + 6 }
+              : { top: anchor.bottom + 6 }),
+            minWidth: anchor.width,
+          }}
+        >
+          {options.map((o) => (
+            <button
+              key={o.value || "__all"}
+              type="button"
+              role="option"
+              aria-selected={o.value === value}
+              className={`dropdown-item${o.value === value ? " selected" : ""}`}
+              onClick={() => {
+                onChange(o.value);
+                setOpen(false);
+              }}
+            >
+              <span className="grow">{o.label}</span>
+              {o.value === value && (
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M4 12.5 9.5 18 20 6.5" />
+                </svg>
+              )}
+            </button>
+          ))}
+        </div>,
+        document.body,
+        )}
+    </div>
+  );
 }
 
 /** Low-res poster for a job, generated+cached by the backend on first
@@ -207,6 +373,54 @@ export default function App() {
     () => localStorage.getItem("amoled-unlocked") === "1",
   );
   const darkClicks = useRef(0);
+  // Progress smoothing: engine events stream in far faster than the
+  // eye can track (and reset per-file for merged streams). Buffer the
+  // latest values and flush an eased value every 300ms instead.
+  const pendingProgress = useRef<Record<string, Progress>>({});
+  const flushTimer = useRef<number | null>(null);
+
+  function flushProgress() {
+    flushTimer.current = null;
+    const pending = pendingProgress.current;
+    pendingProgress.current = {};
+    setProgress((prev) => {
+      const next = { ...prev };
+      for (const [jid, target] of Object.entries(pending)) {
+        const cur: Progress = next[jid] ?? {
+          pct: null, downloaded: null, total: null, speed: null, eta: null, filesDone: null, lastLog: null,
+        };
+        const pct =
+          target.pct == null
+            ? cur.pct
+            : cur.pct == null
+              ? target.pct
+              : target.pct < cur.pct * 0.5
+                ? target.pct // new stream after a reset: accept at once
+                : cur.pct + (target.pct - cur.pct) * 0.5;
+        const speed =
+          target.speed == null
+            ? cur.speed
+            : cur.speed == null
+              ? target.speed
+              : cur.speed * 0.65 + target.speed * 0.35;
+        next[jid] = {
+          ...cur,
+          pct,
+          downloaded: target.downloaded ?? cur.downloaded,
+          total: target.total ?? cur.total,
+          speed,
+          eta: target.eta ?? cur.eta,
+        };
+      }
+      return next;
+    });
+  }
+
+  function scheduleProgressFlush() {
+    if (flushTimer.current == null) {
+      flushTimer.current = window.setTimeout(flushProgress, 300);
+    }
+  }
   const [clipboardOn, setClipboardOn] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [busy, setBusy] = useState<string | null>(null);
@@ -225,6 +439,37 @@ export default function App() {
   }, [paste]);
   const [rollbackKind, setRollbackKind] = useState("yt-dlp");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [isMax, setIsMax] = useState(false);
+
+  useEffect(() => {
+    let dead = false;
+    let unlisten: (() => void) | undefined;
+    const win = getCurrentWindow();
+    win
+      .isMaximized()
+      .then((v) => {
+        if (!dead) setIsMax(v);
+      })
+      .catch(() => undefined);
+    win
+      .onResized(() => {
+        win
+          .isMaximized()
+          .then((v) => {
+            if (!dead) setIsMax(v);
+          })
+          .catch(() => undefined);
+      })
+      .then((u) => {
+        if (dead) u();
+        else unlisten = u;
+      })
+      .catch(() => undefined);
+    return () => {
+      dead = true;
+      unlisten?.();
+    };
+  }, []);
   const [thumbCacheBytes, setThumbCacheBytes] = useState(0);
 
   async function copyJobLink(job: JobRecord) {
@@ -301,19 +546,30 @@ export default function App() {
     const unsubs: Array<() => void> = [];
     onJobEvent((p) => {
       const ev = p.event;
+      const type = typeof ev.type === "string" ? ev.type : "";
+      if (type === "progress") {
+        // Buffer + ease (see flushProgress): raw events arrive many
+        // times a second and reset per stream when merging.
+        const d = ev.downloaded as number | null;
+        const t = (ev.total as number | null) ?? (ev.estimate as number | null);
+        pendingProgress.current[p.job_id] = {
+          pct: d != null && t != null && t > 0 ? (d / t) * 100 : null,
+          downloaded: d ?? null,
+          total: t ?? null,
+          speed: (ev.speed as number) ?? null,
+          eta: (ev.eta as number) ?? null,
+          filesDone: null,
+          lastLog: null,
+        };
+        scheduleProgressFlush();
+        return;
+      }
       setProgress((prev) => {
         const cur: Progress = prev[p.job_id] ?? {
-          pct: null, speed: null, eta: null, filesDone: null, lastLog: null,
+          pct: null, downloaded: null, total: null, speed: null, eta: null, filesDone: null, lastLog: null,
         };
         const next = { ...cur };
-        const type = typeof ev.type === "string" ? ev.type : "";
-        if (type === "progress") {
-          const d = ev.downloaded as number | null;
-          const t = (ev.total as number | null) ?? (ev.estimate as number | null);
-          next.pct = d != null && t != null && t > 0 ? (d / t) * 100 : null;
-          next.speed = (ev.speed as number) ?? null;
-          next.eta = (ev.eta as number) ?? null;
-        } else if (type === "files_done" || type === "filesdone") {
+        if (type === "files_done" || type === "filesdone") {
           next.filesDone = (ev.count as number) ?? null;
         } else if (type === "log") {
           next.lastLog = String(ev.message ?? ev["0"] ?? "");
@@ -338,6 +594,7 @@ export default function App() {
     return () => {
       dead = true;
       document.removeEventListener("visibilitychange", onVisible);
+      if (flushTimer.current != null) window.clearTimeout(flushTimer.current);
       window.clearInterval(t);
       unsubs.forEach((u) => u());
     };
@@ -544,14 +801,58 @@ export default function App() {
     : [];
 
   return (
-    <div className="app">
-      <header>
-        <img className="app-logo" src={logoUrl} alt="" aria-hidden="true" />
-        <h1>Ninite</h1>
-        <span className="muted" role="status" aria-live="polite">
+    <>
+      <div
+        className="titlebar"
+        data-tauri-drag-region="true"
+        onDoubleClick={(e) => {
+          if (e.target === e.currentTarget) {
+            void getCurrentWindow().toggleMaximize().catch(() => undefined);
+          }
+        }}
+      >
+        <span className="titlebar-title">Ninite</span>
+        <span className="titlebar-status" role="status" aria-live="polite">
           {busy ?? notice ?? ""}
         </span>
-      </header>
+        <div className="win-controls">
+          <button
+            type="button"
+            className="win-btn"
+            aria-label="Minimize"
+            onMouseDown={(e) => e.stopPropagation()}
+            onDoubleClick={(e) => e.stopPropagation()}
+            onClick={() => void getCurrentWindow().minimize().catch(() => undefined)}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6 12h12" /></svg>
+          </button>
+          <button
+            type="button"
+            className="win-btn"
+            aria-label={isMax ? "Restore" : "Maximize"}
+            onMouseDown={(e) => e.stopPropagation()}
+            onDoubleClick={(e) => e.stopPropagation()}
+            onClick={() => void getCurrentWindow().toggleMaximize().catch(() => undefined)}
+          >
+            {isMax ? (
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9.5 4.5H18a1.5 1.5 0 0 1 1.5 1.5v8.5" /><rect x="4.5" y="8.5" width="11" height="11" rx="2.5" /></svg>
+            ) : (
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11" rx="2.5" /></svg>
+            )}
+          </button>
+          <button
+            type="button"
+            className="win-btn close"
+            aria-label="Close"
+            onMouseDown={(e) => e.stopPropagation()}
+            onDoubleClick={(e) => e.stopPropagation()}
+            onClick={() => void getCurrentWindow().close().catch(() => undefined)}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11" /><path d="M17.5 6.5l-11 11" /></svg>
+          </button>
+        </div>
+      </div>
+    <div className="app">
 
       {enginesMissing && (
         <div className="panel" role="alert">
@@ -663,7 +964,12 @@ export default function App() {
                     {r.probe.info.item_count != null ? (
                       <span className="muted"> · {r.probe.info.item_count} item(s)</span>
                     ) : null}
-                    <span className="chip platform-chip">{platformLabel(r.url)}</span>
+                    <span
+                      className="chip platform-chip"
+                      style={platformChipStyle(r.probe?.platform ?? "")}
+                    >
+                      {platformLabel(r.url)}
+                    </span>
                   </div>
                 )}
                 {r.probe?.engine === "yt-dlp" && r.probe?.info.is_playlist && (
@@ -731,21 +1037,16 @@ export default function App() {
                 )}
               </div>
               {r.probe && choicesFor(r.probe.info, r.probe.engine).length > 0 && (
-                <select
-                  aria-label={`Resolution or audio for ${r.url}`}
+                <Dropdown
+                  ariaLabel={`Resolution or audio for ${r.url}`}
                   value={r.choice}
-                  onChange={(e) =>
+                  options={choicesFor(r.probe.info, r.probe.engine)}
+                  onChange={(v) =>
                     setRows((prev) =>
-                      prev.map((x) => (x.url === r.url ? { ...x, choice: e.target.value } : x)),
+                      prev.map((x) => (x.url === r.url ? { ...x, choice: v } : x)),
                     )
                   }
-                >
-                  {choicesFor(r.probe.info, r.probe.engine).map((c) => (
-                    <option key={c.value} value={c.value}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
+                />
               )}
               <button
                 type="button"
@@ -793,7 +1094,7 @@ export default function App() {
               <colgroup>
                 <col style={{ width: 76 }} />
                 <col />
-                <col style={{ width: 92 }} />
+                <col style={{ width: 112 }} />
                 <col style={{ width: 300 }} />
                 <col style={{ width: 104 }} />
               </colgroup>
@@ -851,8 +1152,10 @@ export default function App() {
                         )}
                         {p?.lastLog ? <div className="muted">{p.lastLog}</div> : null}
                       </td>
-                      <td className="nowrap">{j.platform}</td>
                       <td className="nowrap">
+                        <span className="chip platform-chip" style={{ marginLeft: 0, ...platformChipStyle(j.platform) }}>{j.platform}</span>
+                      </td>
+                      <td>
                         {j.state === "done" ? (
                           <span className="state-done">
                             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -877,11 +1180,19 @@ export default function App() {
                             Cancelled
                           </span>
                         ) : p?.pct != null ? (
-                          <span>
-                            <progress value={p.pct} max={100} /> {p.pct.toFixed(1)}%
-                            {p.speed != null ? ` · ${(p.speed / 1024 / 1024).toFixed(1)} MB/s` : ""}
-                            {p.eta != null ? ` · ETA ${p.eta}s` : ""}
-                          </span>
+                          <div className="progress-cell">
+                            <progress value={p.pct} max={100} />
+                            <div className="progress-meta">
+                              <span>{p.pct.toFixed(1)}%</span>
+                              {p.downloaded != null && p.total != null ? (
+                                <span> · {fmtBytes(p.downloaded)} / {fmtBytes(p.total)}</span>
+                              ) : p.downloaded != null ? (
+                                <span> · {fmtBytes(p.downloaded)}</span>
+                              ) : null}
+                              {p.speed != null ? <span> · {fmtBytes(p.speed)}/s</span> : null}
+                              {p.eta != null ? <span> · {etaText(p.eta)}</span> : null}
+                            </div>
+                          </div>
                         ) : p?.filesDone != null ? (
                           <span>{p.filesDone} file(s) done</span>
                         ) : (
@@ -891,11 +1202,11 @@ export default function App() {
                         )}
                       </td>
                       <td>
-                        <div className="row">
+                        <div className="actions-cell">
                           {(j.state === "queued" || j.state === "running" || j.state === "probing") && (
                             <button
                               type="button"
-                              className="danger"
+                              className="action-btn danger"
                               onClick={() =>
                                 void act("Cancelling…", async () => {
                                   await api.cancelJob(j.id);
@@ -909,6 +1220,7 @@ export default function App() {
                           {(j.state === "failed" || j.state === "cancelled") && (
                             <button
                               type="button"
+                              className="action-btn"
                               onClick={() =>
                                 void act("Retrying…", async () => {
                                   await api.retryJob(j.id);
@@ -932,26 +1244,24 @@ export default function App() {
       )}
 
       {tab === "history" && (
-        <main className="panel">
+        <main className="panel history-panel">
           <h2 style={{ marginTop: 0 }}>History</h2>
           <div className="row">
             <input
               aria-label="Search history"
-              placeholder="Search links…"
+              placeholder="Search"
               value={historySearch}
               onChange={(e) => setHistorySearch(e.target.value)}
             />
-            <select
-              aria-label="Filter by platform"
+            <Dropdown
+              ariaLabel="Filter by platform"
               value={historyPlatform}
-              onChange={(e) => setHistoryPlatform(e.target.value)}
-            >
-              {PLATFORM_CHOICES.map((p) => (
-                <option key={p || "all"} value={p}>
-                  {p || "All platforms"}
-                </option>
-              ))}
-            </select>
+              options={PLATFORM_CHOICES.map((p) => ({
+                value: p,
+                label: p || "All platforms",
+              }))}
+              onChange={setHistoryPlatform}
+            />
             <button type="button" onClick={() => void refreshHistory()}>
               Search
             </button>
@@ -966,11 +1276,12 @@ export default function App() {
               <p>No finished downloads yet.</p>
             </div>
           ) : (
+            <div className="history-scroll">
             <table>
               <colgroup>
                 <col style={{ width: 76 }} />
                 <col />
-                <col style={{ width: 92 }} />
+                <col style={{ width: 112 }} />
                 <col style={{ width: 110 }} />
                 <col />
                 <col style={{ width: 150 }} />
@@ -981,7 +1292,7 @@ export default function App() {
                   <th>Name</th>
                   <th>Platform</th>
                   <th>Result</th>
-                  <th>Files</th>
+                  <th>Location</th>
                   <th>Actions</th>
                 </tr>
               </thead>
@@ -1016,7 +1327,9 @@ export default function App() {
                         </button>
                       </div>
                     </td>
-                    <td className="nowrap">{j.platform}</td>
+                    <td className="nowrap">
+                      <span className="chip platform-chip" style={{ marginLeft: 0, ...platformChipStyle(j.platform) }}>{j.platform}</span>
+                    </td>
                     <td className="nowrap">
                       {j.state === "done" ? (
                         <span className="state-done">
@@ -1062,11 +1375,12 @@ export default function App() {
                       ))}
                     </td>
                     <td>
-                      <div className="row">
+                      <div className="actions-cell">
                         {(j.files ?? []).map((f) => (
-                          <span key={f.id} className="row">
+                          <span key={f.id} className="actions-cell">
                             <button
                               type="button"
+                              className="action-btn"
                               onClick={() =>
                                 void act("Opening…", async () => { await api.openFile(f.path); })
                               }
@@ -1075,6 +1389,7 @@ export default function App() {
                             </button>
                             <button
                               type="button"
+                              className="action-btn"
                               onClick={() =>
                                 void act("Opening…", async () => { await api.openFolder(f.path); })
                               }
@@ -1085,6 +1400,7 @@ export default function App() {
                         ))}
                         <button
                           type="button"
+                          className="action-btn"
                           onClick={() =>
                             void act("Re-downloading…", async () => {
                               await api.redownload(j.id);
@@ -1100,6 +1416,7 @@ export default function App() {
                 ))}
               </tbody>
             </table>
+            </div>
           )}
         </main>
       )}
@@ -1197,7 +1514,7 @@ export default function App() {
               <span>Filename template (yt-dlp)</span>
               <input
                 value={settings["filename_template"] ?? ""}
-                placeholder={"%(uploader|unknown)s/%(title).150B [%(id)s].%(ext)s"}
+                placeholder={"%(uploader|unknown)s/%(title).150B.%(ext)s"}
                 onChange={(e) => setSettings({ ...settings, filename_template: e.target.value })}
                 onBlur={(e) => void saveSettings({ filename_template: e.target.value })}
               />
@@ -1248,18 +1565,19 @@ export default function App() {
                 <span className="muted">
                   {hasCookies[p] ? "cookies saved" : "no cookies saved"}
                 </span>
-                <select
-                  aria-label={`Login method for ${p}`}
+                <Dropdown
+                  ariaLabel={`Login method for ${p}`}
                   value={settings[`auth_${p}`] ?? "file"}
-                  onChange={(e) =>
+                  options={[
+                    { value: "file", label: "Cookies file" },
+                    { value: "firefox", label: "Firefox" },
+                  ]}
+                  onChange={(v) =>
                     void act("Saving…", async () => {
-                      await saveSettings({ [`auth_${p}`]: e.target.value });
+                      await saveSettings({ [`auth_${p}`]: v });
                     })
                   }
-                >
-                  <option value="file">Cookies file</option>
-                  <option value="firefox">Firefox</option>
-                </select>
+                />
                 <input
                   className="grow"
                   aria-label={`Cookies file path for ${p}`}
@@ -1358,15 +1676,15 @@ export default function App() {
               >
                 Update engines
               </button>
-              <select
-                aria-label="Engine to roll back"
+              <Dropdown
+                ariaLabel="Engine to roll back"
                 value={rollbackKind}
-                onChange={(e) => setRollbackKind(e.target.value)}
-              >
-                {["yt-dlp", "gallery-dl", "deno", "ffmpeg"].map((k) => (
-                  <option key={k} value={k}>{k}</option>
-                ))}
-              </select>
+                options={["yt-dlp", "gallery-dl", "deno", "ffmpeg"].map((k) => ({
+                  value: k,
+                  label: k,
+                }))}
+                onChange={setRollbackKind}
+              />
               <button
                 type="button"
                 disabled={busy !== null}
@@ -1411,5 +1729,6 @@ export default function App() {
         </main>
       )}
     </div>
+    </>
   );
 }
