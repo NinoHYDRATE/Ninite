@@ -4,7 +4,7 @@ A Windows 11 desktop app for downloading videos, Shorts, reels, photos, carousel
 
 Paste or drag in one or more links. Ninite detects the site, checks what media is available, and lets you choose the exact resolution, audio-only format, thumbnail, or specific items from a gallery. All downloads run locally through [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [gallery-dl](https://codeberg.org/mikf/gallery-dl)—no accounts, telemetry, or paywall/DRM bypasses.
 
-![Ninite download view](docs/screenshots/download.png)
+![Ninite download view](docs/screenshots/download.png?v=2)
 
 ## Features
 
@@ -18,7 +18,7 @@ Paste or drag in one or more links. Ninite detects the site, checks what media i
 - **Optional cookie auth:** Import a Netscape `cookies.txt` (encrypted at rest via Windows DPAPI) or pull cookies directly from Firefox for sites that require login.
 - **Full CLI:** Includes `ninite.exe` for scripting and terminal workflows.
 
-![Ninite history view](docs/screenshots/history.png)
+![Ninite history view](docs/screenshots/history.png?v=2)
 
 ## Supported Sites
 
