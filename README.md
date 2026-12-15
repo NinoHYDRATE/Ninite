@@ -40,7 +40,7 @@ Paste or drag in one or more links. Ninite detects the site, checks what media i
 
 ## Getting Started
 
-1. Build from source (see below) and launch the app.
+1. Download `Ninite.exe` from the [latest release](https://github.com/NinoHYDRATE/ninite/releases/latest) (or build from source below) and launch the app.
 2. On first run, Ninite downloads and verifies its required engines into `%LOCALAPPDATA%\Ninite\bin` (~350 MB, mostly FFmpeg and Deno).
 3. Files save to `Downloads\MediaDownloader\<Platform>\<Creator>\` by default (changeable in **Settings**).
 
