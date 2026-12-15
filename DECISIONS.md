@@ -54,7 +54,12 @@ The app was renamed **Ninite** at the user's request on 12 Dec 2026.
   their icon. The icon was regenerated to match the in-app logo
   (rose→amber gradient squircle + white download arrow) and is also the
   Tauri bundle icon. App *data* (engines/DB/cookies) stays in
-  `%LOCALAPPDATA%\Ninite\` per §6 — only the executable moved.
+  `%LOCALAPPDATA%\Ninite\` per §6 — only the executable moved. The
+  in-app header logo is the same `icon.png` artwork (copied to
+  `app/src/assets/logo.png`), not a CSS recreation. GNU/MinGW builds
+  drop the exe icon resource (`.rsrc merge failure`), so each install
+  re-embeds it with `rcedit --set-icon app.ico` (multi-size ICO); a
+  plain copy of a fresh cargo build loses the taskbar icon again.
 - **Theme picker is a split box in Settings** (`Light | Dark`, no header
   button). Clicking **Dark 5 times in a row** unlocks a third segment,
   **AMOLED** (pure-black background, no glow), which then stays visible

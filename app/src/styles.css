@@ -143,23 +143,21 @@ header {
   margin-bottom: 18px;
 }
 
-.logo {
-  width: 32px;
-  height: 32px;
+/* Same artwork file as the exe/shortcut icon (src/assets/logo.png),
+   sized to sit optically centered against the wordmark. */
+.app-logo {
+  width: 30px;
+  height: 30px;
   flex: none;
-  border-radius: 10px;
-  background: var(--grad-primary);
-  color: #fff;
-  display: grid;
-  place-items: center;
-  box-shadow: 0 6px 18px rgba(244, 63, 94, 0.4);
+  display: block;
+  filter: drop-shadow(0 4px 12px rgba(244, 63, 94, 0.35));
 }
 
 header h1 {
   font-size: 17px;
   font-weight: 650;
   letter-spacing: -0.02em;
-  line-height: 1.1;
+  line-height: 1;
   margin: 0;
   flex: 1;
 }

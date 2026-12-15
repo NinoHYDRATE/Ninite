@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
 import { writeText as clipboardWriteText } from "@tauri-apps/plugin-clipboard-manager";
+import logoUrl from "./assets/logo.png";
 import {
   api,
   errText,
@@ -479,13 +480,7 @@ export default function App() {
   return (
     <div className="app">
       <header>
-        <span className="logo" aria-hidden="true">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M12 3v12" />
-            <path d="m7 11 5 5 5-5" />
-            <path d="M4 21h16" />
-          </svg>
-        </span>
+        <img className="app-logo" src={logoUrl} alt="" aria-hidden="true" />
         <h1>Ninite</h1>
         <span className="muted" role="status" aria-live="polite">
           {busy ?? notice ?? ""}
