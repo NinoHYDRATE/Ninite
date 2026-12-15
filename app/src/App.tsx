@@ -772,7 +772,7 @@ export default function App() {
             </div>
           ))}
 
-          <section className="panel" aria-labelledby="queue-heading">
+          <section className="panel queue-section" aria-labelledby="queue-heading">
           <div className="row spread">
             <h2 id="queue-heading" style={{ margin: 0 }}>Queue</h2>
             <button type="button" onClick={() => void refreshJobs()}>

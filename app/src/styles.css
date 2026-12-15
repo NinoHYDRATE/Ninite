@@ -135,11 +135,17 @@ textarea { width: 100%; min-height: 84px; resize: vertical; }
 
 /* Paste zone: compact for one link, expands with content (JS-driven
    height), tighter padding/gap to the first link row below it. */
+/* All vertical gaps on the Download page are the same 16px:
+   paste -> first row (paste-panel margin), row -> row (link-row
+   margin), last row -> Queue (this margin-top collapses with the
+   row's margin-bottom to the same 16px). */
+.queue-section { margin-top: 16px; }
+
 /* Flush with the page (no card/padding of its own) so the input sits
    directly above the first link row with only a small gap. */
 .panel.paste-panel {
   padding: 0;
-  margin-bottom: 10px;
+  margin-bottom: 16px;
   background: transparent;
   border: none;
   box-shadow: none;
@@ -240,7 +246,7 @@ label[for="paste-box"] {
   align-items: center;
   gap: 14px;
   padding: 14px 16px;
-  margin-bottom: 10px;
+  margin-bottom: 16px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
