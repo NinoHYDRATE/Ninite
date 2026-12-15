@@ -213,6 +213,16 @@ export default function App() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const seenClip = useRef<Set<string>>(new Set());
+  const pasteRef = useRef<HTMLTextAreaElement>(null);
+
+  // Paste box shrinks to its content (1 link = 1 line) and only
+  // expands as more links/lines are added (capped, then scrolls).
+  useEffect(() => {
+    const el = pasteRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 192)}px`;
+  }, [paste]);
   const [rollbackKind, setRollbackKind] = useState("yt-dlp");
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [thumbCacheBytes, setThumbCacheBytes] = useState(0);
@@ -595,7 +605,7 @@ export default function App() {
       {tab === "download" && (
         <main>
           <div
-            className={`panel${dragOver ? " drop-active" : ""}`}
+            className={`panel paste-panel${dragOver ? " drop-active" : ""}`}
             onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
             onDragLeave={() => setDragOver(false)}
             onDrop={(e) => {
@@ -615,6 +625,9 @@ export default function App() {
             </label>
             <textarea
               id="paste-box"
+              ref={pasteRef}
+              className="paste-input"
+              rows={1}
               value={paste}
               placeholder={"https://www.youtube.com/watch?v=…\nhttps://www.instagram.com/reel/…"}
               onChange={(e) => setPaste(e.target.value)}
@@ -650,7 +663,7 @@ export default function App() {
                     {r.probe.info.item_count != null ? (
                       <span className="muted"> · {r.probe.info.item_count} item(s)</span>
                     ) : null}
-                    <span className="muted"> · {platformLabel(r.url)}</span>
+                    <span className="chip platform-chip">{platformLabel(r.url)}</span>
                   </div>
                 )}
                 {r.probe?.engine === "yt-dlp" && r.probe?.info.is_playlist && (

@@ -133,6 +133,18 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 
 textarea { width: 100%; min-height: 84px; resize: vertical; }
 
+/* Paste zone: compact for one link, expands with content (JS-driven
+   height), tighter padding/gap to the first link row below it. */
+.paste-panel { padding: 14px 16px; margin-bottom: 12px; }
+.paste-input { min-height: 38px; max-height: 192px; overflow-y: auto; resize: none; }
+
+/* Platform pill in the title line (border + accent tint, as before). */
+.platform-chip {
+  margin-left: 8px;
+  vertical-align: middle;
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
 .app { max-width: 920px; margin: 0 auto; padding: 28px 24px 64px; }
 
 header {
@@ -268,7 +280,7 @@ label[for="paste-box"] {
 /* Queue name cell: title (clamped) + copy-link chain button at the end. */
 .name-cell {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
 }
 .name-cell .row-title { min-width: 0; }
@@ -350,7 +362,7 @@ th, td {
   text-align: left;
   padding: 11px 8px;
   border-bottom: 1px solid var(--border);
-  vertical-align: top;
+  vertical-align: middle;
 }
 .cell-wrap { overflow-wrap: anywhere; }
 .state-done {
