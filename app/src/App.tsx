@@ -1190,7 +1190,9 @@ export default function App() {
                                 <span> · {fmtBytes(p.downloaded)}</span>
                               ) : null}
                               {p.speed != null ? <span> · {fmtBytes(p.speed)}/s</span> : null}
-                              {p.eta != null ? <span> · {etaText(p.eta)}</span> : null}
+                              {p.eta != null ? (
+                                <span className="progress-eta">{etaText(p.eta)}</span>
+                              ) : null}
                             </div>
                           </div>
                         ) : p?.filesDone != null ? (
