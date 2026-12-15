@@ -622,7 +622,7 @@ export default function App() {
           </div>
 
           {rows.map((r) => (
-            <div className="link-row" key={r.url}>
+            <div className={r.probing ? "link-row probing" : "link-row"} key={r.url}>
               {r.probe?.info.thumbnail ? (
                 <img className="thumb" src={r.probe.info.thumbnail} alt="" />
               ) : (
@@ -632,9 +632,6 @@ export default function App() {
                 <div className="row">
                   <span className="chip">{r.probe?.platform ?? r.platform}</span>
                   <span className="muted">{r.url}</span>
-                  {r.probing && (
-                    <span className="looking-bar" role="progressbar" aria-label="Looking" />
-                  )}
                 </div>
                 {r.probeError && (
                   <div className="error" style={{ marginTop: 4 }}>
