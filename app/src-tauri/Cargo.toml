@@ -1,0 +1,20 @@
+[package]
+name = "media-downloader-app"
+version = "0.1.0"
+edition.workspace = true
+license.workspace = true
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# custom-protocol is REQUIRED for plain `cargo build --release` to embed
+# and serve the frontend; without it the app is compiled as "dev" and
+# tries to load the Vite devUrl (localhost:5173) -> ERR_CONNECTION_REFUSED.
+# (`cargo tauri build` would enable it automatically; we build with cargo.)
+tauri = { version = "2", features = ["custom-protocol", "tray-icon"] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+media-downloader-core = { path = "../../crates/core" }

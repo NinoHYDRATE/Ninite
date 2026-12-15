@@ -1,0 +1,15 @@
+[workspace]
+resolver = "2"
+members = ["crates/core", "crates/cli", "app/src-tauri"]
+# `cargo test`/`cargo clippy` at the root cover the GUI-independent crates.
+# The Tauri shell needs the MSVC toolchain + WebView2 (see README); build it
+# explicitly with `cargo build --workspace` / `cargo tauri build` once present.
+default-members = ["crates/core", "crates/cli"]
+
+[workspace.package]
+edition = "2021"
+license = "MIT"
+version = "0.1.0"
+
+[profile.release]
+lto = "thin"
