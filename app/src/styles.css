@@ -70,6 +70,8 @@
 
 ::selection { background: rgba(244, 63, 94, 0.35); }
 
+html, body { height: 100%; overflow: hidden; }
+
 body {
   margin: 0;
   color: var(--text);
@@ -297,7 +299,17 @@ textarea { width: 100%; min-height: 84px; resize: vertical; }
 .win-btn:hover:not(:disabled) { background: var(--surface-strong); color: var(--text); }
 .win-btn.close:hover:not(:disabled) { background: #e81123; color: #fff; }
 
-.app { max-width: 920px; margin: 0 auto; padding: 20px 24px 64px; }
+.app {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 20px 24px 64px;
+  /* The content column scrolls internally (below the fixed title bar)
+     with no visible scrollbar anywhere in the window. */
+  height: calc(100vh - 58px);
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.app::-webkit-scrollbar { display: none; }
 
 header {
   display: flex;

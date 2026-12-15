@@ -4,7 +4,7 @@ A Windows 11 desktop app for downloading videos, Shorts, reels, photos, carousel
 
 Paste or drag in one or more links. Ninite detects the site, checks what media is available, and lets you choose the exact resolution, audio-only format, thumbnail, or specific items from a gallery. All downloads run locally through [yt-dlp](https://github.com/yt-dlp/yt-dlp) and [gallery-dl](https://codeberg.org/mikf/gallery-dl)—no accounts, telemetry, or paywall/DRM bypasses.
 
-![Ninite download view](docs/screenshots/download.png?v=2)
+![Ninite download view](docs/screenshots/download.png?v=3)
 
 ## Features
 
@@ -12,13 +12,13 @@ Paste or drag in one or more links. Ninite detects the site, checks what media i
 - **Granular selection:** Pick exact video resolutions, *Audio only (MP3/M4A)*, or *Thumbnail* for videos, or check specific files from multi-item posts and galleries.
 - **Real GIFs from X/Twitter:** Automatically converts X's `animated_gif` MP4s into actual `.gif` files using FFmpeg while keeping regular videos as MP4.
 - **Persistent queue:** Saves your download queue in SQLite across restarts with automatic retries, per-site concurrency limits, and one-click retry for failed jobs.
-- **System tray support:** Closing the window minimizes Ninite to the tray with near-zero idle CPU usage while active downloads finish.
+- **Custom title bar & system tray:** Borderless window with in-app caption controls; closing minimizes Ninite to the tray with near-zero idle CPU usage while active downloads finish.
 - **Themes:** Includes Light, Dark, and a hidden true-black AMOLED mode (click *Dark* five times in **Settings → Theme**).
 - **Managed engines:** Automatically downloads, SHA-256 verifies, updates, and rolls back `yt-dlp`, `gallery-dl`, `FFmpeg`, and `Deno` from Settings.
 - **Optional cookie auth:** Import a Netscape `cookies.txt` (encrypted at rest via Windows DPAPI) or pull cookies directly from Firefox for sites that require login.
 - **Full CLI:** Includes `ninite.exe` for scripting and terminal workflows.
 
-![Ninite history view](docs/screenshots/history.png?v=2)
+![Ninite history view](docs/screenshots/history.png?v=3)
 
 ## Supported Sites
 
