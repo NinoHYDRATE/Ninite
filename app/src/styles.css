@@ -135,7 +135,16 @@ textarea { width: 100%; min-height: 84px; resize: vertical; }
 
 /* Paste zone: compact for one link, expands with content (JS-driven
    height), tighter padding/gap to the first link row below it. */
-.paste-panel { padding: 14px 16px; margin-bottom: 12px; }
+/* Flush with the page (no card/padding of its own) so the input sits
+   directly above the first link row with only a small gap. */
+.panel.paste-panel {
+  padding: 0;
+  margin-bottom: 10px;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
 .paste-input { min-height: 38px; max-height: 192px; overflow-y: auto; resize: none; }
 
 /* Platform pill in the title line (border + accent tint, as before). */
@@ -344,13 +353,18 @@ label[for="paste-box"] {
 }
 
 .chip {
+  /* inline-flex so padding/border form a real box inside the clamped
+     title line instead of overflowing and getting clipped. */
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
   font-size: 10px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--accent);
   background: var(--danger-bg);
-  padding: 3px 9px;
+  padding: 4px 9px;
   border-radius: 999px;
   white-space: nowrap;
 }
