@@ -629,7 +629,7 @@ export default function App() {
               className="paste-input"
               rows={1}
               value={paste}
-              placeholder={"https://www.youtube.com/watch?v=…\nhttps://www.instagram.com/reel/…"}
+              placeholder="https://www.youtube.com/watch?v=…"
               onChange={(e) => setPaste(e.target.value)}
             />
           </div>
@@ -869,7 +869,13 @@ export default function App() {
                             Failed
                           </span>
                         ) : j.state === "cancelled" ? (
-                          <span className="muted">Cancelled</span>
+                          <span className="state-cancelled">
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+                              <circle cx="12" cy="12" r="8.5" />
+                              <path d="M6.2 6.2l11.6 11.6" />
+                            </svg>
+                            Cancelled
+                          </span>
                         ) : p?.pct != null ? (
                           <span>
                             <progress value={p.pct} max={100} /> {p.pct.toFixed(1)}%
@@ -1026,6 +1032,14 @@ export default function App() {
                             <path d="M18 6 6 18" />
                           </svg>
                           Failed
+                        </span>
+                      ) : j.state === "cancelled" ? (
+                        <span className="state-cancelled">
+                          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="8.5" />
+                            <path d="M6.2 6.2l11.6 11.6" />
+                          </svg>
+                          Cancelled
                         </span>
                       ) : (
                         j.state

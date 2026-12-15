@@ -20,6 +20,7 @@
   --danger: #f87171;
   --danger-bg: rgba(248, 113, 113, 0.12);
   --ok: #34d399;
+  --warn: #facc15;
   --radius: 10px;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-md: 0 12px 32px rgba(0, 0, 0, 0.35);
@@ -55,6 +56,7 @@
   --accent: #e11d48;
   --accent-2: #2563eb;
   --border: #f0dbe0;
+  --warn: #a16207;
   --danger-bg: rgba(220, 38, 38, 0.08);
   --shadow-sm: 0 1px 3px rgba(136, 19, 55, 0.08);
   --shadow-md: 0 14px 34px rgba(136, 19, 55, 0.13);
@@ -151,7 +153,14 @@ textarea { width: 100%; min-height: 84px; resize: vertical; }
   box-shadow: none;
   backdrop-filter: none;
 }
-.paste-input { min-height: 38px; max-height: 192px; overflow-y: auto; resize: none; }
+.paste-input {
+  min-height: 38px;
+  max-height: 192px;
+  overflow-y: auto;
+  resize: none;
+  scrollbar-width: none; /* no clunky visible scrollbar; wheel still scrolls */
+}
+.paste-input::-webkit-scrollbar { display: none; }
 
 /* Platform pill in the title line (border + accent tint, as before). */
 .platform-chip {
@@ -395,6 +404,14 @@ th, td {
 }
 .state-failed {
   color: var(--danger);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+.state-cancelled {
+  color: var(--warn);
   font-weight: 600;
   display: inline-flex;
   align-items: center;
