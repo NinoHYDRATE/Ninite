@@ -630,7 +630,6 @@ export default function App() {
               )}
               <div className="grow">
                 <div className="row">
-                  <span className="chip">{r.probe?.platform ?? r.platform}</span>
                   <span className="muted">{r.url}</span>
                 </div>
                 {r.probeError && (
@@ -651,18 +650,7 @@ export default function App() {
                     {r.probe.info.item_count != null ? (
                       <span className="muted"> · {r.probe.info.item_count} item(s)</span>
                     ) : null}
-                    {r.probe.info.kind ? (
-                      <span className="muted">
-                        {" · "}
-                        {r.probe.info.kind === "animated_gif"
-                          ? "GIF"
-                          : r.probe.info.kind === "video"
-                            ? "Video"
-                            : r.probe.info.kind === "image"
-                              ? "Photo"
-                              : "Audio"}
-                      </span>
-                    ) : null}
+                    <span className="muted"> · {platformLabel(r.url)}</span>
                   </div>
                 )}
                 {r.probe?.engine === "yt-dlp" && r.probe?.info.is_playlist && (
