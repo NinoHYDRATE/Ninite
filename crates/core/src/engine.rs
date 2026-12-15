@@ -123,6 +123,10 @@ pub struct Request {
     /// Thumbnail URL learned from the probe, when available.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub thumbnail_url: Option<String>,
+    /// Media title learned from the probe (shown in the queue instead
+    /// of the raw URL). Filled by the queue after probing when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
 }
 
 fn is_false(b: &bool) -> bool {
@@ -145,6 +149,7 @@ impl Request {
             authenticated: false,
             thumbnail_only: false,
             thumbnail_url: None,
+            title: None,
         }
     }
 }

@@ -1,1 +1,1 @@
-{"default":{"identifier":"default","description":"Minimal permissions: app windows, custom commands only via Rust","local":true,"windows":["main"],"permissions":["core:default","core:event:default","dialog:allow-open"]}}
+{"default":{"identifier":"default","description":"Minimal permissions: app windows, custom commands only via Rust","local":true,"windows":["main"],"permissions":["core:default","core:event:default","dialog:allow-open","clipboard-manager:allow-write-text"]}}

@@ -54,6 +54,9 @@ impl JobState {
 pub struct JobRecord {
     pub id: String,
     pub url: String,
+    /// Media title from the probe, when known (queue shows this instead
+    /// of the raw URL). Older rows may have NULL until re-run.
+    pub title: Option<String>,
     pub platform: String,
     pub engine: String,
     pub options_json: String,
@@ -118,7 +121,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     error_code TEXT,
     error_detail TEXT,
     created_at TEXT NOT NULL,
-    finished_at TEXT
+    finished_at TEXT,
+    title TEXT
 );
 CREATE TABLE IF NOT EXISTS files (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -144,6 +148,7 @@ impl Db {
             .map_err(|e| DlError::new(ErrorKind::Unknown).with_detail(e.to_string()))?;
         conn.execute_batch(SCHEMA)
             .map_err(|e| DlError::new(ErrorKind::Unknown).with_detail(e.to_string()))?;
+        Self::migrate(&conn)?;
         Ok(Db { conn: Mutex::new(conn) })
     }
 
@@ -153,7 +158,30 @@ impl Db {
             .map_err(|e| DlError::new(ErrorKind::Unknown).with_detail(e.to_string()))?;
         conn.execute_batch(SCHEMA)
             .map_err(|e| DlError::new(ErrorKind::Unknown).with_detail(e.to_string()))?;
+        Self::migrate(&conn)?;
         Ok(Db { conn: Mutex::new(conn) })
+    }
+
+    /// Add columns introduced after a database was created (title).
+    fn migrate(conn: &Connection) -> Result<(), DlError> {
+        let has_title: bool = conn
+            .prepare("PRAGMA table_info(jobs)")
+            .and_then(|mut stmt| {
+                let cols = stmt.query_map([], |r| r.get::<_, String>(1))?;
+                let mut found = false;
+                for c in cols {
+                    if c? == "title" {
+                        found = true;
+                    }
+                }
+                Ok(found)
+            })
+            .map_err(db_err)?;
+        if !has_title {
+            conn.execute("ALTER TABLE jobs ADD COLUMN title TEXT", [])
+                .map_err(db_err)?;
+        }
+        Ok(())
     }
 
     fn lock(&self) -> Result<std::sync::MutexGuard<'_, Connection>, DlError> {
@@ -165,12 +193,12 @@ impl Db {
     pub fn insert_job(&self, job: &JobRecord) -> Result<(), DlError> {
         let c = self.lock()?;
         c.execute(
-            "INSERT INTO jobs (id,url,platform,engine,options_json,state,error_code,error_detail,created_at,finished_at)
-             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)",
+            "INSERT INTO jobs (id,url,platform,engine,options_json,state,error_code,error_detail,created_at,finished_at,title)
+             VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)",
             params![
                 job.id, job.url, job.platform, job.engine, job.options_json,
                 job.state.code(), job.error_code, job.error_detail,
-                job.created_at, job.finished_at
+                job.created_at, job.finished_at, job.title
             ],
         )
         .map_err(db_err)?;
@@ -195,6 +223,16 @@ impl Db {
         Ok(())
     }
 
+    pub fn set_title(&self, id: &str, title: &str) -> Result<(), DlError> {
+        let c = self.lock()?;
+        c.execute(
+            "UPDATE jobs SET title=?2 WHERE id=?1 AND (title IS NULL OR title='')",
+            params![id, title],
+        )
+        .map_err(db_err)?;
+        Ok(())
+    }
+
     pub fn set_engine(&self, id: &str, engine: &str) -> Result<(), DlError> {
         let c = self.lock()?;
         c.execute("UPDATE jobs SET engine=?2 WHERE id=?1", params![id, engine])
@@ -214,12 +252,13 @@ impl Db {
             error_detail: r.get(7)?,
             created_at: r.get(8)?,
             finished_at: r.get(9)?,
+            title: r.get(10)?,
             files: Vec::new(),
         })
     }
 
     const JOB_COLS: &'static str =
-        "id,url,platform,engine,options_json,state,error_code,error_detail,created_at,finished_at";
+        "id,url,platform,engine,options_json,state,error_code,error_detail,created_at,finished_at,title";
 
     pub fn get_job(&self, id: &str) -> Result<Option<JobRecord>, DlError> {
         let c = self.lock()?;
@@ -425,6 +464,7 @@ mod tests {
         JobRecord {
             id: id.into(),
             url: "https://youtu.be/x".into(),
+            title: Some("A title".into()),
             platform: "youtube".into(),
             engine: "yt-dlp".into(),
             options_json: "{}".into(),

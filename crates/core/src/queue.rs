@@ -131,6 +131,7 @@ impl Queue {
         let job = JobRecord {
             id: id.clone(),
             url: req.url.clone(),
+            title: req.title.clone(),
             platform: r.platform.code().to_string(),
             engine: r
                 .primary
@@ -304,6 +305,9 @@ impl Queue {
                 }
                 Err(e) => return Err(e),
             };
+            if let Some(t) = &info.title {
+                let _ = self.db.set_title(job_id, t);
+            }
             let _ = events
                 .send(QueueEvent {
                     job_id: job_id.into(),

@@ -109,6 +109,8 @@ struct DownloadItem {
     thumbnail_url: Option<String>,
     #[serde(default)]
     item_indices: Vec<usize>,
+    #[serde(default)]
+    title: Option<String>,
 }
 
 fn setting(db: &Db, key: &str) -> Option<String> {
@@ -148,6 +150,7 @@ fn build_request(db: &Db, item: &DownloadItem) -> Result<(Request, Platform, Eng
     req.thumbnail_only = item.thumbnail;
     req.thumbnail_url = item.thumbnail_url.clone();
     req.item_indices = item.item_indices.clone();
+    req.title = item.title.clone();
     req.audio_only = match item.format.as_str() {
         "video" => None,
         "mp3" => Some(AudioFormat::Mp3),
@@ -242,6 +245,7 @@ async fn probe_url(state: tauri::State<'_, AppState>, url: String) -> CmdResult<
         thumbnail: false,
         thumbnail_url: None,
         item_indices: Vec::new(),
+        title: None,
     };
     let (req, platform, _) = build_request(&state.db, &item)?;
     // Same auth story as downloads (§7): temp cookies file for the probe.
@@ -517,6 +521,7 @@ fn main() {
 
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_clipboard_manager::init())
         .manage(state)
         .on_window_event(|window, event| {
             // Close button hides to the tray instead of quitting; the

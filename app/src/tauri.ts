@@ -52,6 +52,7 @@ export interface FileRecord {
 export interface JobRecord {
   id: string;
   url: string;
+  title: string | null;
   platform: string;
   engine: string;
   options_json: string;
@@ -72,6 +73,7 @@ export interface DownloadOptions {
   thumbnail: boolean;
   thumbnail_url: string | null;
   item_indices: number[];
+  title: string | null;
 }
 
 export interface EngineVersions {

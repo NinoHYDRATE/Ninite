@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { open as openDialog } from "@tauri-apps/plugin-dialog";
+import { writeText as clipboardWriteText } from "@tauri-apps/plugin-clipboard-manager";
 import {
   api,
   errText,
@@ -160,6 +161,20 @@ export default function App() {
   const [notice, setNotice] = useState<string | null>(null);
   const seenClip = useRef<Set<string>>(new Set());
   const [rollbackKind, setRollbackKind] = useState("yt-dlp");
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  async function copyJobLink(job: JobRecord) {
+    try {
+      await clipboardWriteText(job.url);
+    } catch {
+      await navigator.clipboard.writeText(job.url).catch(() => undefined);
+    }
+    setCopiedId(job.id);
+    window.setTimeout(
+      () => setCopiedId((cur) => (cur === job.id ? null : cur)),
+      1500,
+    );
+  }
 
   const fail = useCallback((e: unknown) => {
     setError(errText(e));
@@ -372,6 +387,7 @@ export default function App() {
         thumbnail: true,
         thumbnail_url: r.probe?.info.thumbnail ?? null,
         item_indices: [],
+        title: r.probe?.info.title ?? null,
       };
     }
     if (kind === "audio") {
@@ -384,6 +400,7 @@ export default function App() {
         thumbnail: false,
         thumbnail_url: null,
         item_indices: r.selectedItems,
+        title: r.probe?.info.title ?? null,
       };
     }
     return {
@@ -395,6 +412,7 @@ export default function App() {
       thumbnail: false,
       thumbnail_url: null,
       item_indices: r.selectedItems,
+      title: r.probe?.info.title ?? null,
     };
   }
 
@@ -730,15 +748,13 @@ export default function App() {
               <colgroup>
                 <col />
                 <col style={{ width: 92 }} />
-                <col style={{ width: 84 }} />
-                <col style={{ width: 230 }} />
+                <col style={{ width: 300 }} />
                 <col style={{ width: 104 }} />
               </colgroup>
               <thead>
                 <tr>
-                  <th>Link</th>
+                  <th>Name</th>
                   <th>Platform</th>
-                  <th>State</th>
                   <th>Progress</th>
                   <th>Actions</th>
                 </tr>
@@ -749,7 +765,29 @@ export default function App() {
                   return (
                     <tr key={j.id}>
                       <td className="cell-wrap">
-                        <div>{j.url}</div>
+                        <div className="name-cell">
+                          <div className="row-title grow" title={j.title ?? j.url}>
+                            {j.title ?? j.url}
+                          </div>
+                          <button
+                            type="button"
+                            className="copy-link"
+                            aria-label={`Copy link for ${j.title ?? j.url}`}
+                            title="Copy link"
+                            onClick={() => void copyJobLink(j)}
+                          >
+                            {copiedId === j.id ? (
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M4 12.5 9.5 18 20 6.5" />
+                              </svg>
+                            ) : (
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7" />
+                                <path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7" />
+                              </svg>
+                            )}
+                          </button>
+                        </div>
                         {j.error_code && (
                           <div className="error">
                             {j.error_code}
@@ -780,13 +818,8 @@ export default function App() {
                             </svg>
                             Failed
                           </span>
-                        ) : (
-                          j.state
-                        )}
-                      </td>
-                      <td>
-                        {j.state === "done" || j.state === "failed" || j.state === "cancelled" ? (
-                          <span className="muted">—</span>
+                        ) : j.state === "cancelled" ? (
+                          <span className="muted">Cancelled</span>
                         ) : p?.pct != null ? (
                           <span>
                             <progress value={p.pct} max={100} /> {p.pct.toFixed(1)}%
@@ -796,7 +829,9 @@ export default function App() {
                         ) : p?.filesDone != null ? (
                           <span>{p.filesDone} file(s) done</span>
                         ) : (
-                          <span className="muted">—</span>
+                          <span className="muted">
+                            {j.state.charAt(0).toUpperCase() + j.state.slice(1)}
+                          </span>
                         )}
                       </td>
                       <td>

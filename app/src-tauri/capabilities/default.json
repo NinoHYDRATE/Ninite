@@ -3,5 +3,5 @@
   "identifier": "default",
   "description": "Minimal permissions: app windows, custom commands only via Rust",
   "windows": ["main"],
-  "permissions": ["core:default", "core:event:default", "dialog:allow-open"]
+  "permissions": ["core:default", "core:event:default", "dialog:allow-open", "clipboard-manager:allow-write-text"]
 }
