@@ -13,7 +13,7 @@ import {
   type ProbeResult,
 } from "./tauri";
 
-type Tab = "download" | "queue" | "history" | "settings";
+type Tab = "download" | "history" | "settings";
 
 interface LinkRow {
   url: string;
@@ -335,7 +335,6 @@ export default function App() {
 
   useEffect(() => {
     if (tab === "history") void refreshHistory();
-    if (tab === "queue") void refreshJobs();
     if (tab === "settings") { void refreshSettings(); void refreshEngines(); }
   }, [tab, refreshHistory, refreshJobs, refreshSettings, refreshEngines]);
 
@@ -486,7 +485,6 @@ export default function App() {
     try {
       const ids = await api.enqueueAndRun(toDownload.map(toOptions));
       setNotice(`Queued ${ids.length} download(s).`);
-      setTab("queue");
       await refreshJobs();
     } catch (e) {
       fail(e);
@@ -578,7 +576,6 @@ export default function App() {
         {(
           [
             ["download", "Download"],
-            ["queue", "Queue"],
             ["history", "History"],
             ["settings", "Settings"],
           ] as [Tab, string][]
@@ -776,13 +773,10 @@ export default function App() {
               </button>
             </div>
           ))}
-        </main>
-      )}
 
-      {tab === "queue" && (
-        <main className="panel">
+          <section className="panel" aria-labelledby="queue-heading">
           <div className="row spread">
-            <h2 style={{ margin: 0 }}>Queue</h2>
+            <h2 id="queue-heading" style={{ margin: 0 }}>Queue</h2>
             <button type="button" onClick={() => void refreshJobs()}>
               Refresh
             </button>
@@ -929,6 +923,7 @@ export default function App() {
               </tbody>
             </table>
           )}
+          </section>
         </main>
       )}
 
@@ -1081,7 +1076,7 @@ export default function App() {
                           onClick={() =>
                             void act("Re-downloading…", async () => {
                               await api.redownload(j.id);
-                              setTab("queue");
+                              setTab("download");
                             })
                           }
                         >
