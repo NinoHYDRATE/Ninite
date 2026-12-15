@@ -143,8 +143,6 @@ app/src            React UI: Download / Queue / History / Settings
 docs/screenshots   README screenshots
 ```
 
-Design decisions, spec deviations and verification notes are recorded in [DECISIONS.md](DECISIONS.md).
-
 ## License
 
 MIT — see [LICENSE](LICENSE). Please respect the copyrights of the content you download and each platform's terms of service; this tool is for saving media you already have access to, for personal use.

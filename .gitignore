@@ -3,3 +3,6 @@ app/node_modules/
 app/dist/
 *.log
 /Ninite.exe
+
+# Local-only working notes (kept out of the repo)
+DECISIONS.md
